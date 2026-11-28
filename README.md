@@ -8,3 +8,4 @@ Course project for CSCI 4897 (Computational and Mathematical Modeling of Infecti
 
 
 https://sociopatterns.org/datasets/high-school-dynamic-contact-networks/
+https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0107878
