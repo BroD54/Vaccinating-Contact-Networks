@@ -21,7 +21,8 @@ RUN_LOG_PATH = RESULTS_DIR / "runs.log"
 @dataclass
 class RunMetadata:
     dataset: str
-    transmissibility: float
+    method: str  # "percolation" or "sir"
+    params: dict[str, float]  # e.g. {"transmissibility": 0.05} or {"beta":..,"gamma":..,"max_steps":..}
     trials: int
     seed: int | None
     n_nodes: int
@@ -30,20 +31,26 @@ class RunMetadata:
     timestamp: str
 
 
+def _params_str(params: dict[str, float]) -> str:
+    return "_".join(f"{k}{v}" for k, v in sorted(params.items()))
+
+
 def _run_dir_name(meta: RunMetadata) -> str:
-    """Name the run by its parameters
+    """Name the run by its method and parameters, so percolation and SIR
+    runs (and different parameter choices) never collide, but re-running the
+    same experiment overwrites its own folder instead of piling up.
     """
     strategies = "-".join(sorted(meta.strategies)) or "none"
     return (
-        f"{meta.dataset}_T{meta.transmissibility}_trials{meta.trials}"
-        f"_seed{meta.seed}_{strategies}"
+        f"{meta.dataset}_{meta.method}_{_params_str(meta.params)}"
+        f"_trials{meta.trials}_seed{meta.seed}_{strategies}"
     )
 
 
 def save_run(df: pd.DataFrame, meta: RunMetadata) -> Path:
     """Write `sweep.csv`, `sweep.png`, and `run.json` under a folder in
-    `results/` named for this run's parameters, and append a one-line
-    summary to `results/runs.log`. Returns the run's folder.
+    `results/` named for this run's method and parameters, and append a
+    one-line summary to `results/runs.log`. Returns the run's folder.
     """
     run_dir = RESULTS_DIR / _run_dir_name(meta)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -54,8 +61,9 @@ def save_run(df: pd.DataFrame, meta: RunMetadata) -> Path:
 
     with RUN_LOG_PATH.open("a") as f:
         f.write(
-            f"{meta.timestamp}  dataset={meta.dataset} T={meta.transmissibility} "
-            f"trials={meta.trials} seed={meta.seed} strategies={meta.strategies} -> {run_dir}\n"
+            f"{meta.timestamp}  dataset={meta.dataset} method={meta.method} "
+            f"params={meta.params} trials={meta.trials} seed={meta.seed} "
+            f"strategies={meta.strategies} -> {run_dir}\n"
         )
 
     return run_dir
@@ -74,7 +82,8 @@ def _plot(df: pd.DataFrame, meta: RunMetadata, path: Path) -> None:
         )
     ax.set_xlabel("Vaccination coverage (%)")
     ax.set_ylabel("Mean outbreak size (% infected)")
-    ax.set_title(f"{meta.dataset}  (T={meta.transmissibility}, {meta.trials} trials)")
+    param_str = ", ".join(f"{k}={v}" for k, v in sorted(meta.params.items()))
+    ax.set_title(f"{meta.dataset}  [{meta.method}]  ({param_str}, {meta.trials} trials)")
     ax.set_xlim(0, 100)
     ax.set_ylim(bottom=0)
     ax.legend()
