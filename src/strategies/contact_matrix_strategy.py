@@ -18,7 +18,7 @@ from src.strategies.registry import register
 def select(graph, n_doses, rng=None):
     rng = rng or random.Random()
 
-    # 1. Group students by their class label
+    # group students by their class label
     class_to_nodes = defaultdict(list)
     for node in graph.nodes:
         cls = graph.nodes[node].get("class", "UNKNOWN")
@@ -28,7 +28,7 @@ def select(graph, n_doses, rng=None):
     idx = {cls: i for i, cls in enumerate(classes)}
     k = len(classes)
 
-    # 2. Build contact matrix C: C[a, b] = mean contacts from class a to class b
+    # build contact matrix C: C[a, b] = mean contacts from class a to class b
     contact_matrix = np.zeros((k, k), dtype=float)
     for u, v in graph.edges:
         a = idx[graph.nodes[u].get("class", "UNKNOWN")]
@@ -39,11 +39,11 @@ def select(graph, n_doses, rng=None):
     for i, cls in enumerate(classes):
         contact_matrix[i] /= len(class_to_nodes[cls])
 
-    # 3. Rank classes by row sum (average total contacts per student in each class)
+    # rank classes by row sum (average total contacts per student in each class)
     row_sums = contact_matrix.sum(axis=1)
     ranked_classes = [cls for _, cls in sorted(zip(row_sums, classes), reverse=True)]
 
-    # 4. Vaccinate randomly inside the top-ranked classes until doses run out
+    # vaccinate randomly inside the top-ranked classes until doses run out
     vaccinated = set()
     remaining = n_doses
     for cls in ranked_classes:
